@@ -82,13 +82,13 @@ footer h2{margin-bottom:12px}
 @keyframes pop{from{transform:scale(.6)}70%{transform:scale(1.09)}}
 @keyframes float{50%{transform:translate(-50%,-4px)}}
 @media(hover:hover){button:hover:not(:disabled){filter:brightness(.96)}}
-@media(max-width:980px){
+@media(max-width:1090px){
 nav button{padding:8px;font-size:14px;gap:4px}
 .layout{gap:22px;grid-template-columns:minmax(0,1fr) 280px}
 }
-@media(max-width:880px){
+@media(max-width:960px){
 nav{position:fixed;bottom:0;left:0;right:0;background:white;justify-content:space-evenly;padding:7px 4px calc(7px + env(safe-area-inset-bottom));border-top:2px solid var(--line)}
-nav button{flex-direction:column;font-size:12px;padding:5px;width:22%}
+nav button{flex-direction:column;padding:5px 0;width:20%;font-size:clamp(10px,3vw,12px)}
 header>div{height:64px;padding:0 16px}
 strong{font-size:23px}
 em{height:34px;width:34px;font-size:25px}
@@ -105,3 +105,15 @@ aside{display:none}
 .top{margin-bottom:24px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.talkIntro img{float:right;width:25%;max-width:98px;margin-left:12px;animation:pop .4s}
+.talkIntro p{clear:both;padding-top:12px}
+.topic b{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:#eef6ff;color:#1684c6}
+.topic b svg{width:24px;color:#46a900}
+.topic time{margin-left:auto;white-space:nowrap;color:#627187;font-size:14px}
+.topic small{margin:4px 0 0;color:#b86500;font-size:11px}
+.topic.current{background:#e8f8ff;border-color:#82d8ff;box-shadow:0 3px #82d8ff}
+.talk section{font-size:18px;overflow-wrap:anywhere;animation:enterTalk .22s ease-out}
+.talk h1:focus{outline:none}
+.talk .outline{margin-top:16px}
+.talk .back{margin-top:10px;width:100%;padding:12px;color:#63758a}
+@keyframes enterTalk{from{opacity:0;transform:translateY(8px)}}
