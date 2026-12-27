@@ -12,4 +12,9 @@
 </head>
 <body><main></main><dialog></dialog>
 <script src="exam.js"></script><script src="theory.js"></script><script src="app.js"></script>
+<script>
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('./sw.js').catch(console.warn)
+}
+</script>
 </body></html>
