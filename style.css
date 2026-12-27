@@ -53,6 +53,7 @@ article p{color:#758399}
 .row{text-align:left;margin-bottom:14px;gap:14px}
 dialog{margin:auto;color:inherit;width:min(92%,460px);max-height:85dvh}
 dialog::backdrop{background:#23345077}
+dialog input{width:100%;padding:12px;border:2px solid var(--line);border-radius:12px;font:inherit;color:inherit}
 .close,.top button{float:right;font-size:32px;color:#8593a6;width:44px}
 h1{font-size:26px;margin:0 0 24px;line-height:1.25}
 summary{font-size:18px;font-weight:800}

@@ -2,7 +2,8 @@ const main = document.querySelector('main')
 const dialog = document.querySelector('dialog')
 const groups = [exam.slice(0,3), theory, exam.slice(3)]
 const names = ['Экзаменационный билет','Теория матстата','Практика по ИДЗ']
-const lessons = groups.flat()
+// В сохранениях первые 8 уроков теории идут перед практикой.
+const lessons = [...groups[0], ...theory.slice(0,8), ...groups[2], ...theory.slice(8)]
 const all = lessons.flatMap(l => l.questions)
 const data = JSON.parse(localStorage.matstat || 'null') || {done:[], errors:[], xp:0, days:{}}
 const day = (offset=0) => {
@@ -42,12 +43,12 @@ function menu(){
   dialog.showModal()
 }
 function path(g,i){
-  const next=lessons.find(l=>!data.done.includes(lessons.indexOf(l)))
+  const next=groups.flat().find(l=>!data.done.includes(lessons.indexOf(l)))
   return `<section class="unit u${i}">
     <button class="banner" onclick="menu()"><span><small>Раздел ${i+1} из 3</small>${names[i]}</span>${icon('list')}</button>
     <div class="track">${g.map((l,j)=>{
       const id=lessons.indexOf(l), done=data.done.includes(id), active=l===next
-      return `<div class="step" style="--dx:${[0,-1,-1.45,-1,0,1,1.45,1][j]}">
+      return `<div class="step" style="--dx:${[0,-1,-1.45,-1,0,1,1.45,1][j%8]}">
         <button class="node ${active?'active':done?'done':''}" onclick="start(${id})">${active?'<b>Начать</b>':''}${icon(done?'check':['star','chart','bulb'][j%3])}<span>${l.title}</span></button></div>`
     }).join('')}
     <button class="node final" onclick="mix(${i})">${icon('cup')}<span>Итоговый раунд</span></button>
@@ -76,12 +77,25 @@ function practice(){
   return `<article><h2>${icon('gym')} Тренировка</h2><p>${data.errors.length?'Заданий с ошибками · '+data.errors.length:'Повтори материал в короткой игре из 5 заданий.'}</p><button class="outline" onclick="mix(-1)">${data.errors.length?'Исправить ошибки':'Тренироваться'}</button></article>`
 }
 function games(){
-  return '<h1>Игры</h1>'+['Найди пары','Собери формулу','Блиц по билету'].map((t,i)=>`<button class="row game" onclick="mix(${i+3})">${icon(['book','gym','bolt'][i])}${t} ›</button>`).join('')+practice()
+  return '<h1>Игры</h1>'+['Найди пары','Собери формулу','Блиц по билету','Ответь вслух'].map((t,i)=>`<button class="row game" onclick="mix(${i+3})">${icon(['book','gym','bolt','bulb'][i])}${t} ›</button>`).join('')+practice()
+}
+function dictionary(){
+  dialog.innerHTML = '<button class="close" onclick="dialog.close()" aria-label="Закрыть">×</button><h2>Словарь</h2><input type="search" placeholder="Найти термин" aria-label="Найти термин"><div></div>'
+  const input=dialog.querySelector('input')
+  input.oninput=()=>{
+    const query=input.value.trim().toLowerCase()
+    dialog.querySelector('div').innerHTML=glossary.filter(pair=>pair.join(' ').toLowerCase().includes(query))
+      .map(([term,meaning])=>`<p><b>${esc(term)}</b><br>${esc(meaning)}</p>`).join('')||'<p>Ничего не найдено</p>'
+  }
+  input.oninput()
+  dialog.showModal()
+  dialog.scrollTop=0
 }
 function notes(){
-  return '<h1>Конспект</h1>'+lessons.map(l=>'<details><summary>'+l.title+'</summary>'+l.questions.map(q=>q.pairs?q.pairs.map(a=>'<p>'+esc(a.join(' — '))+'</p>').join(''):'<p><b>'+esc(q.prompt||q[0])+'</b><br>'+esc(q.order?q.order.join(' '):q[1])+'<br>'+esc(q.why||q[4])+'</p>').join('')+'</details>').join('')
+  return '<h1>Конспект</h1><button class="row game" onclick="dictionary()">'+icon('book')+'Словарь ›</button>'+groups.flat().map(l=>'<details><summary>'+l.title+'</summary>'+l.questions.map(q=>q.pairs?q.pairs.map(a=>'<p>'+esc(a.join(' — '))+'</p>').join(''):'<p><b>'+esc(q.prompt||q[0])+'</b><br>'+esc(q.order?q.order.join(' '):q[1])+'<br>'+esc(q.why||q[4])+'</p>').join('')+'</details>').join('')
 }
 function mix(i){
+  if(i===6)return start(-2,shuffle(all.filter(Array.isArray)).slice(0,5))
   const pool=i===-1?(data.errors.length?data.errors.map(id=>all[id]):all):
     i===3?all.filter(q=>q.pairs):i===4?all.filter(q=>q.order):
     groups[i===5?0:i].flatMap(l=>l.questions).filter(q=>i!==5||Array.isArray(q))
@@ -107,11 +121,18 @@ function question(){
   miss=checked=false
   choices=shuffle((q.order||q.pairs||q.slice(1,4)).map((_,i)=>i))
   if(!choices.some((n,i)=>n!==i)) choices.push(choices.shift())
-  main.innerHTML=`<div class="quiz"><div class="top"><button onclick="leave()" aria-label="Выйти">×</button>${bar(pos,queue.length)}${pos+1} / ${queue.length}</div>
-  <small>${lesson<0?'Тренировка':lessons[lesson].title}</small>
+  main.innerHTML=`<div class="quiz"><div class="top"><button onclick="leave()" aria-label="Выйти">×</button>${bar(pos,queue.length)}${pos+1} / ${queue.length}<button onclick="dictionary()" aria-label="Словарь" title="Словарь">${icon('book')}</button></div>
+  <small>${lesson===-2?'Ответь вслух':lesson<0?'Тренировка':lessons[lesson].title}</small>
   <h1>${esc(q.prompt||q[0]||'Соедини пары')}</h1><div id="options"></div><footer aria-live="polite"></footer></div>`
-  options()
+  if(lesson===-2){
+    document.querySelector('#options').innerHTML='<p>Сформулируй ответ и сверь его с разбором. Самопроверка без XP.</p>'
+    document.querySelector('footer').innerHTML='<button class="primary" onclick="reveal()">Показать ответ</button>'
+  }else options()
   scrollTo(0,0)
+}
+function reveal(){
+  document.querySelector('#options').innerHTML=`<article><b>${esc(q[1])}</b><p>${esc(q[4])}</p></article>`
+  document.querySelector('footer').innerHTML='<button class="row" onclick="next()">Нужно повторить</button><button class="primary" onclick="score++;next()">Ответил верно</button>'
 }
 function options(){
   const tile=(n,label,disabled=false)=>`<button class="tile ${selection.includes(n)?'selected':''}" onclick="pick(${n})" ${disabled?'disabled':''}>${esc(label)}</button>`
@@ -159,6 +180,11 @@ function check(){
 }
 function next(){
   if(++pos<queue.length)return question()
+  if(lesson===-2){
+    main.innerHTML=`<div class="result">${fox}<h1>Самопроверка</h1><h2>Вспомнил · ${score} из ${pos}</h2><button class="outline" onclick="pos=score=0;question()">Ещё раз</button><button class="primary" onclick="leave()">Готово</button></div>`
+    scrollTo(0,0)
+    return
+  }
   const xp=score*5
   data.xp+=xp
   data.days[day()]=(data.days[day()]||0)+xp
