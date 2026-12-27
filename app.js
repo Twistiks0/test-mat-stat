@@ -1,9 +1,9 @@
 const main = document.querySelector('main')
 const dialog = document.querySelector('dialog')
-const groups = [exam.slice(0,3), theory, exam.slice(3)]
-const names = ['Экзаменационный билет','Теория матстата','Практика по ИДЗ']
+const groups = [exam.slice(0,3), theory.slice(0,10), exam.slice(3,6), [theory[10], ...exam.slice(6)]]
+const names = ['Экзаменационный билет','Теория матстата','Практика по ИДЗ','Значимость корреляции']
 // В сохранениях первые 8 уроков теории идут перед практикой.
-const lessons = [...groups[0], ...theory.slice(0,8), ...groups[2], ...theory.slice(8)]
+const lessons = [...groups[0], ...theory.slice(0,8), ...groups[2], ...theory.slice(8,10), ...groups[3]]
 const all = lessons.flatMap(l => l.questions)
 const data = JSON.parse(localStorage.matstat || 'null') || {done:[], errors:[], xp:0, days:{}}
 const day = (offset=0) => {
@@ -45,7 +45,7 @@ function menu(){
 function path(g,i){
   const next=groups.flat().find(l=>!data.done.includes(lessons.indexOf(l)))
   return `<section class="unit u${i}">
-    <button class="banner" onclick="menu()"><span><small>Раздел ${i+1} из 3</small>${names[i]}</span>${icon('list')}</button>
+    <button class="banner" onclick="menu()"><span><small>Раздел ${i+1} из ${groups.length}</small>${names[i]}</span>${icon('list')}</button>
     <div class="track">${g.map((l,j)=>{
       const id=lessons.indexOf(l), done=data.done.includes(id), active=l===next
       return `<div class="step" style="--dx:${[0,-1,-1.45,-1,0,1,1.45,1][j%8]}">
@@ -78,7 +78,7 @@ function guide(){
     <p>Если времени мало, пройди первые 6 тем. Это основы и весь билет. Читай по одной карточке и сразу решай тест. Если застрянешь, нажми на книгу в тесте.</p>
     ${quickNotes.map(([l,idea,example],i)=>{
       const id=lessons.indexOf(l)
-      return `<article class="guide"><small>${i+1} / ${quickNotes.length} · ${i<3?'Основы':i<6?'Билет':i<13?'Теория':'Практика'}${data.done.includes(id)?' · Пройдено':''}</small>
+      return `<article class="guide"><small>${i+1} / ${quickNotes.length} · ${i<3?'Основы':i<6?'Билет':i<13?'Теория':i<16?'Практика':'Презентация'}${data.done.includes(id)?' · Пройдено':''}</small>
         <h2>${l.title}</h2><p>${idea}</p><p>${example}</p>
         <button class="outline" onclick="start(${id})">Тест · ${l.questions.length} заданий</button></article>`
     }).join('')}`
@@ -87,7 +87,7 @@ function practice(){
   return `<article><h2>${icon('gym')} Тренировка</h2><p>${data.errors.length?'Заданий с ошибками · '+data.errors.length:'Повтори материал в короткой игре из 5 заданий.'}</p><button class="outline" onclick="mix(-1)">${data.errors.length?'Исправить ошибки':'Тренироваться'}</button></article>`
 }
 function games(){
-  return '<h1>Игры</h1>'+['Найди пары','Собери формулу','Блиц по билету','Ответь вслух'].map((t,i)=>`<button class="row game" onclick="mix(${i+3})">${icon(['book','gym','bolt','bulb'][i])}${t} ›</button>`).join('')+practice()
+  return '<h1>Игры</h1>'+['Найди пары','Собери формулу','Блиц по билету','Ответь вслух','Вслух по презентации'].map((t,i)=>`<button class="row game" onclick="mix(${i+4})">${icon(['book','gym','bolt','bulb','chart'][i])}${t} ›</button>`).join('')+practice()
 }
 function dictionary(){
   dialog.innerHTML = '<button class="close" onclick="dialog.close()" aria-label="Закрыть">×</button><h2>Словарь</h2><input type="search" placeholder="Найти термин" aria-label="Найти термин"><div></div>'
@@ -105,11 +105,14 @@ function notes(){
   return '<h1>Конспект</h1><button class="row game" onclick="dictionary()">'+icon('book')+'Словарь ›</button>'+groups.flat().map(l=>'<details><summary>'+l.title+'</summary>'+l.questions.map(q=>q.pairs?q.pairs.map(a=>'<p>'+esc(a.join(' — '))+'</p>').join(''):'<p><b>'+esc(q.prompt||q[0])+'</b><br>'+esc(q.order?q.order.join(' '):q[1])+'<br>'+esc(q.why||q[4])+'</p>').join('')+'</details>').join('')
 }
 function mix(i){
-  if(i===6)return start(-2,shuffle(all.filter(Array.isArray)).slice(0,5))
+  if(i===7 || i===8){
+    const questions=i===8?groups[3].flatMap(l=>l.questions):all
+    return start(-2,shuffle(questions.filter(Array.isArray)).slice(0,5))
+  }
   const pool=i===-1?(data.errors.length?data.errors.map(id=>all[id]):all):
-    i===3?all.filter(q=>q.pairs):i===4?all.filter(q=>q.order):
-    groups[i===5?0:i].flatMap(l=>l.questions).filter(q=>i!==5||Array.isArray(q))
-  start(-1,shuffle(pool).slice(0,i===3?3:5))
+    i===4?all.filter(q=>q.pairs):i===5?all.filter(q=>q.order):
+    groups[i===6?0:i].flatMap(l=>l.questions).filter(q=>i!==6||Array.isArray(q))
+  start(-1,shuffle(pool).slice(0,i===4?3:5))
 }
 let queue,lesson,pos,score,q,selection,matched,miss,choices,checked
 function start(id,items){
@@ -235,6 +238,12 @@ const quickNotes = [
   [exam[4], 'Раздели разность средних на её стандартную ошибку. Получишь t = (34 − 31) / 2,291 ≈ 1,31. У Уэлча p = 0,2081 больше 0,05. Различие не установлено.',
     'Во второй задаче при общей дисперсии степеней свободы 6 + 6 − 2 = 10. У Стьюдента t = 2,520 больше порога 2,228, поэтому отвергаем H₀. Манн–Уитни работает с рангами и может дать другой вывод.'],
   [exam[5], 'При x = 6 прогноз равен 5,215 + 0,268 × 6 ≈ 6,82. Если человек поставил 8, остаток равен 8 − 6,82 = 1,18. R² = 0,312 означает, что прямая объясняет 31,2% разброса оценок.',
-    'F проверяет, равен ли наклон нулю. Для одной переменной и свободного члена F = R² / (1 − R²) × (n − 2) ≈ 9,98. Это выше порога 4,30. Связь значима, но люди всё равно отвечают по-разному. Поэтому интервал для одного человека шире, чем для среднего.']
+    'F проверяет, равен ли наклон нулю. Для одной переменной и свободного члена F = R² / (1 − R²) × (n − 2) ≈ 9,98. Это выше порога 4,30. Связь значима, но люди всё равно отвечают по-разному. Поэтому интервал для одного человека шире, чем для среднего.'],
+  [theory[10], 'По каждой паре найди отклонения от средних X и Y. Сложи произведения отклонений и раздели на √(сумма квадратов отклонений X × сумма квадратов отклонений Y). Получишь выборочный коэффициент Пирсона rв. Он может отличаться от нуля случайно.',
+    'Проверяем гипотезу H₀ о том, что в генеральной совокупности rг = 0. Для связи любого знака берём H₁ с rг ≠ 0. При α = 0,05 на каждый хвост приходится 0,025. Для точного t-теста нужны независимые пары из двумерного нормального распределения.'],
+  [exam[6], 'На слайде 8 даны n = 27 и rв = 0,5. Степеней свободы k = n − 2 = 25. Подставь значения в T = rв · √k / √(1 − rв²). Получишь 0,5 · 5 / √0,75 ≈ 2,89.',
+    'В таблице Стьюдента для k = 25 и двусторонней проверки при α = 0,05 найди tкр ≈ 2,06. Так как |T| > 2,06, отвергаем H₀. Связь положительная и значимая. В простой линейной регрессии со свободным членом R² = 0,5² = 0,25. Модель объясняет 25% разброса Y.'],
+  [exam[7], 'Можно сравнить |rв| сразу с порогом rкр = tкр / √(tкр² + n − 2). При том же α с ростом выборки порог снижается. Для двусторонней проверки при α = 0,05 и n = 30 он равен примерно 0,361, а при n = 50 уже 0,279.',
+    'Пусть rв = −0,30. Для 30 пар 0,30 < 0,361, поэтому данных мало, чтобы отвергнуть H₀. Для 50 пар 0,30 > 0,279, поэтому обратная связь значима. Сила связи по выборке та же. Причинность из этого не следует.']
 ]
 home()
